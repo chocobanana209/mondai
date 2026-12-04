@@ -1,5 +1,5 @@
-const CACHE='mondai-app-v52',BASE=self.registration.scope,INDEX=new URL('index.html',BASE).href;
-const ASSETS=[INDEX,...['style.css','quiz-pdf.css','script.js','quiz-pdf.js','quiz-core.js'].map(x=>new URL(x+'?v=5.2',BASE).href)];
+const CACHE='mondai-app-v53',BASE=self.registration.scope,INDEX=new URL('index.html',BASE).href;
+const ASSETS=[INDEX,...['style.css','quiz-pdf.css','script.js','quiz-pdf.js','quiz-core.js'].map(x=>new URL(x+(x==='script.js'?'?v=5.3':'?v=5.2'),BASE).href)];
 const SDK=['app','auth','firestore'].map(x=>`https://www.gstatic.com/firebasejs/12.11.0/firebase-${x}.js`);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS);await Promise.allSettled(SDK.map(u=>c.add(u)));await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('mondai-app-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
