@@ -1,10 +1,10 @@
 
 /* ==========================================
-   MONDAI ver5.0
+   MONDAI ver5.1
    Service Worker
 ========================================== */
 
-const CACHE_NAME = "mondai-app-v50";
+const CACHE_NAME = "mondai-app-v51";
 
 const BASE = self.registration.scope;
 
@@ -15,6 +15,7 @@ const INDEX_URL = new URL(
   BASE
 
 ).href;
+
 
 const ASSETS = [
 
@@ -34,9 +35,26 @@ const ASSETS = [
 
     BASE
 
+  ).href,
+
+  new URL(
+
+    "./quiz-pdf.css?v=5.1",
+
+    BASE
+
+  ).href,
+
+  new URL(
+
+    "./quiz-pdf.js?v=5.1",
+
+    BASE
+
   ).href
 
 ];
+
 
 const FIREBASE_ASSETS = [
 
@@ -53,78 +71,103 @@ const FIREBASE_ASSETS = [
    インストール
 ========================================== */
 
-self.addEventListener("install", event => {
+self.addEventListener(
 
-  event.waitUntil(
+  "install",
 
-    (async () => {
+  event => {
 
-      const cache = await caches.open(
-        CACHE_NAME
-      );
+    event.waitUntil(
 
-      await cache.addAll(
-        ASSETS
-      );
+      (async () => {
 
-      await Promise.allSettled(
+        const cache = await caches.open(
 
-        FIREBASE_ASSETS.map(
+          CACHE_NAME
 
-          url => cache.add(url)
+        );
 
-        )
+        /*
+          アプリの必須ファイルを保存する。
+        */
 
-      );
+        await cache.addAll(ASSETS);
 
-      await self.skipWaiting();
+        /*
+          Firebase SDKの保存。
+        */
 
-    })()
+        await Promise.allSettled(
 
-  );
-});
+          FIREBASE_ASSETS.map(
+
+            url => cache.add(url)
+
+          )
+
+        );
+
+        await self.skipWaiting();
+
+      })()
+
+    );
+
+  }
+
+);
 
 
 /* ==========================================
-   旧アプリキャッシュの整理
+   旧バージョン整理
 ========================================== */
 
-self.addEventListener("activate", event => {
+self.addEventListener(
 
-  event.waitUntil(
+  "activate",
 
-    (async () => {
+  event => {
 
-      const keys = await caches.keys();
+    event.waitUntil(
 
-      await Promise.all(
+      (async () => {
 
-        keys
+        const keys = await caches.keys();
 
-          .filter(
+        await Promise.all(
 
-            key =>
+          keys
+
+            .filter(key =>
 
               key.startsWith("mondai-app-") &&
 
               key !== CACHE_NAME
 
-          )
+            )
 
-          .map(
+            .map(key =>
 
-            key => caches.delete(key)
+              caches.delete(key)
 
-          )
+            )
 
-      );
+        );
 
-      await self.clients.claim();
+        /*
+          IndexedDBの問題・成績・未同期記録には
+          一切アクセスしない。
+        */
 
-    })()
+        await self.clients.claim();
 
-  );
-});
+      })()
+
+    );
+
+  }
+
+);
 
 
 /* ==========================================
@@ -132,12 +175,17 @@ self.addEventListener("activate", event => {
 ========================================== */
 
 async function networkFirst(
+
   request,
+
   fallbackKey = request
+
 ) {
 
   const cache = await caches.open(
+
     CACHE_NAME
+
   );
 
   try {
@@ -153,18 +201,23 @@ async function networkFirst(
         response.clone()
 
       );
+
     }
 
     return response;
 
   } catch {
 
-    return (
+    const cached = await cache.match(
 
-      await cache.match(fallbackKey)
+      fallbackKey
 
-    ) || Response.error();
+    );
+
+    return cached || Response.error();
+
   }
+
 }
 
 
@@ -175,13 +228,21 @@ async function networkFirst(
 async function cacheFirst(request) {
 
   const cache = await caches.open(
+
     CACHE_NAME
+
   );
 
-  const cached = await cache.match(request);
+  const cached = await cache.match(
+
+    request
+
+  );
 
   if (cached) {
+
     return cached;
+
   }
 
   const response = await fetch(request);
@@ -195,9 +256,11 @@ async function cacheFirst(request) {
       response.clone()
 
     );
+
   }
 
   return response;
+
 }
 
 
@@ -205,97 +268,111 @@ async function cacheFirst(request) {
    通信処理
 ========================================== */
 
-self.addEventListener("fetch", event => {
+self.addEventListener(
 
-  const request = event.request;
+  "fetch",
 
-  if (request.method !== "GET") return;
+  event => {
 
-  const url = new URL(request.url);
+    const request = event.request;
 
-  const sameOrigin =
+    if (request.method !== "GET") return;
 
-    url.origin === self.location.origin;
+    const url = new URL(request.url);
 
-  const insideApp =
+    const sameOrigin =
 
-    request.url.startsWith(BASE);
+      url.origin === self.location.origin;
 
-  const firebaseModule =
+    const insideApp =
 
-    url.origin === "https://www.gstatic.com" &&
+      request.url.startsWith(BASE);
 
-    url.pathname.startsWith(
-      "/firebasejs/12.11.0/"
-    );
+    const firebaseModule =
 
-  /*
-    HTMLは常に最新版を優先する。
-  */
+      url.origin === "https://www.gstatic.com" &&
 
-  if (
+      url.pathname.startsWith(
 
-    sameOrigin &&
+        "/firebasejs/12.11.0/"
 
-    insideApp &&
+      );
 
-    request.mode === "navigate"
+    /*
+      HTMLは最新版を優先する。
+    */
 
-  ) {
+    if (
 
-    event.respondWith(
+      sameOrigin &&
 
-      networkFirst(
+      insideApp &&
 
-        request,
+      request.mode === "navigate"
 
-        INDEX_URL
+    ) {
 
-      )
+      event.respondWith(
 
-    );
+        networkFirst(
 
-    return;
+          request,
+
+          INDEX_URL
+
+        )
+
+      );
+
+      return;
+
+    }
+
+    /*
+      アプリ本体と小テスト用モジュール。
+    */
+
+    if (
+
+      sameOrigin &&
+
+      insideApp &&
+
+      ASSETS.includes(request.url)
+
+    ) {
+
+      event.respondWith(
+
+        networkFirst(request)
+
+      );
+
+      return;
+
+    }
+
+    /*
+      バージョン固定のFirebase SDKのみ
+      キャッシュ優先にする。
+
+      Firestoreのデータ通信や認証通信は
+      キャッシュしない。
+    */
+
+    if (firebaseModule) {
+
+      event.respondWith(
+
+        cacheFirst(request)
+
+      );
+
+    }
+
   }
 
-  /*
-    アプリ本体のCSS・JavaScript
-  */
-
-  if (
-
-    sameOrigin &&
-
-    insideApp &&
-
-    ASSETS.includes(request.url)
-
-  ) {
-
-    event.respondWith(
-
-      networkFirst(request)
-
-    );
-
-    return;
-  }
-
-  /*
-    FirebaseのSDKだけをキャッシュ。
-
-    Firestoreデータや認証通信は
-    Service Workerでキャッシュしない。
-  */
-
-  if (firebaseModule) {
-
-    event.respondWith(
-
-      cacheFirst(request)
-
-    );
-  }
-});
+);
 
 /* END */
+
