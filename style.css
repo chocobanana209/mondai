@@ -2,3 +2,6 @@
 
 /* V6 choice mode */
 .choice-list,.choice-edit-list{display:grid;gap:8px;margin:12px 0}.choice-option{display:block;width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:white;color:#202b40;border:1px solid #cbd5e1;padding:12px;min-height:44px}.choice-option.selected{background:#e1e9fc;border-color:#305bc4;color:#2148a0}.choice-option.choice-right{background:#e2f5e9;border-color:#218653;color:#175d39}.choice-option.choice-wrong{background:#fff0f0;border-color:#bd4141;color:#9e2929}.choice-option:disabled{opacity:1}.choice-right-text{color:#218653}.choice-wrong-text{color:#bd4141}.choice-result-label{font-weight:bold}.choice-edit-row{display:flex;align-items:center;gap:8px}.choice-edit-row textarea{flex:1;min-width:100px}.choice-edit-row .check{flex:none}.choice-editor{min-width:260px}.choice-edit-row button{flex:none}
+
+/* V6.2: right-align correct-answer label */
+.choice-option{display:flex;align-items:center;gap:12px}.choice-option-text{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}.choice-result-label{flex:0 0 auto;margin-left:auto;text-align:right;white-space:nowrap}
